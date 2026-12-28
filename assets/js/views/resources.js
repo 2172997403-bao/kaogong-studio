@@ -1,7 +1,7 @@
 /* GitHub 精选资料：开源仓库导航 + 真题实战（少量引用 + 本地导入） */
 (function () {
   var PG = window.PG, U = PG.util, esc = U.esc;
-  var RV = PG.resourceView = { tab: 'repos', paper: '全部', module: '全部', idx: 0, answers: {} };
+  var RV = PG.resourceView = { tab: 'links', paper: '全部', module: '全部', idx: 0, answers: {} };
 
   function gh() { return window.PG_GH || { repos: [], guideCourse: null, realQuestions: [], sources: {} }; }
   function allQuestions() {
@@ -59,6 +59,31 @@
       });
     }
     return { list: out, skipped: skipped };
+  }
+
+  function renderLinks(el) {
+    var links = gh().links || [];
+    var groups = [];
+    links.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
+    var h = '<div class="card res-links">' +
+      '<div class="card-head"><div><h2 class="card-title">官方公告与免费资料入口</h2>' +
+      '<p class="card-sub">考情、公告、大纲、职位表与免费题库，全部直达原站；报考政策以官方发布为准</p></div>' +
+      '<span class="pill pill-green">' + links.length + ' 个入口</span></div>';
+    groups.forEach(function (g) {
+      h += '<div class="rl-group"><h3 class="rl-group-title">' + esc(g) + '</h3><div class="rl-grid">';
+      links.filter(function (x) { return x.group === g; }).forEach(function (x) {
+        h += '<a class="rl-card" style="--c:' + esc(x.color) + '" href="' + esc(x.url) + '" target="_blank" rel="noopener">' +
+          '<div class="rl-top"><span class="rl-icon">' + esc(x.icon) + '</span><span class="rl-badge">' + esc(x.badge) + '</span><span class="rl-go">↗</span></div>' +
+          '<div class="rl-title">' + esc(x.title) + '</div>' +
+          '<div class="rl-desc">' + esc(x.desc) + '</div>' +
+          '<div class="rl-url">' + esc(x.url.replace(/^https?:\/\//, '').split('/')[0]) + '</div>' +
+          '</a>';
+      });
+      h += '</div></div>';
+    });
+    h += '<div class="res-warn">' + PG.icon('shield') + '<div><b>防诈骗提醒</b>' +
+      '<p>国考唯一官方报名与成绩查询域名为 <code>bm.scs.gov.cn</code>，四川为 <code>www.scpta.com.cn</code>；已出现 <code>scs-gov.cn</code> 等仿冒站，报名前请核对域名。官方明确声明：<b>不出版也不指定考试辅导用书，不举办也不委托任何机构举办考试辅导培训班</b>，付费课程请自行甄别，勿轻信“内部资料 / 保过”宣传。</p></div></div></div>';
+    return h;
   }
 
   function renderRepos(el) {
@@ -201,10 +226,12 @@
   function render(el) {
     var d = gh();
     var h = '<div class="view resources">' +
-      '<div class="view-head"><div><h1 class="vh-title">GitHub 资料</h1><p class="vh-sub">开源真题库、程序员上岸教程与刷题工具，一并装进你的备考桌面</p></div>' +
-      '<div class="res-tabs"><button class="res-tab' + (RV.tab === 'repos' ? ' active' : '') + '" data-rtab="repos">开源项目</button>' +
+      '<div class="view-head"><div><h1 class="vh-title">资料中心</h1><p class="vh-sub">官方公告、免费题库与 GitHub 开源项目，一并装进你的备考桌面</p></div>' +
+      '<div class="res-tabs">' +
+      '<button class="res-tab' + (RV.tab === 'links' ? ' active' : '') + '" data-rtab="links">官方与免费资料</button>' +
+      '<button class="res-tab' + (RV.tab === 'repos' ? ' active' : '') + '" data-rtab="repos">开源项目</button>' +
       '<button class="res-tab' + (RV.tab === 'realtime' ? ' active' : '') + '" data-rtab="realtime">真题实战 <span>' + allQuestions().length + '</span></button></div></div>' +
-      (RV.tab === 'repos' ? renderRepos(el) : renderRealtime(el)) +
+      (RV.tab === 'links' ? renderLinks(el) : (RV.tab === 'repos' ? renderRepos(el) : renderRealtime(el))) +
       '</div>';
     el.innerHTML = h;
     bind(el);
