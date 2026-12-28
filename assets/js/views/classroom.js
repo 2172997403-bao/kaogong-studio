@@ -26,6 +26,110 @@
   }
 
   /* =====================================================================
+     已报名的外部课程（直达入口 + 学习进度）
+     ===================================================================== */
+  function extList() { return PG.store.state.externalCourses || []; }
+  function safeUrl(u) { return /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : ''; }
+
+  function renderExtCourses(el) {
+    var list = extList();
+    var h = '<section class="ext-course-box">' +
+      '<div class="ec-head"><div><h2>我报名的外部课程</h2>' +
+      '<p>已购课程一键直达，已学课时和笔记只存在本机；课程视频请到原平台登录观看</p></div>' +
+      '<button class="btn ghost sm" id="add-ext-course">' + PG.icon('plus') + '添加课程</button></div><div class="ec-grid">';
+    list.forEach(function (c) {
+      var url = safeUrl(c.url);
+      h += '<article class="ec-card" style="--c:' + esc(c.color || '#a86424') + '">' +
+        '<div class="ec-top"><span class="ec-icon">' + esc(c.icon || '🎓') + '</span><span class="ec-badge">' + esc(c.provider || '外部课程') + '</span>' +
+        (c.price ? '<span class="ec-price">' + esc(c.price) + '</span>' : '') + '</div>' +
+        '<h3 class="ec-title">' + esc(c.title) + '</h3>' +
+        (c.hours ? '<div class="ec-meta">' + esc(c.hours) + '</div>' : '') +
+        '<div class="ec-tags">' + [c.subjects, c.form, c.valid].filter(Boolean).map(function (t) { return '<span class="tag tag-plain">' + esc(t) + '</span>'; }).join('') + '</div>' +
+        (c.note ? '<p class="ec-note">' + esc(c.note) + '</p>' : '') +
+        '<div class="ec-prog"><span>已学 <b>' + (c.doneHours || 0) + '</b> 课时</span>' +
+        '<span>' + (c.lastAt ? '最近记录 ' + esc(c.lastAt) : '尚未记录进度') + '</span></div>' +
+        (c.notes ? '<div class="ec-my-note">' + esc(c.notes) + '</div>' : '') +
+        '<div class="ec-actions">' +
+        (url ? '<a class="btn primary sm" href="' + esc(url) + '" target="_blank" rel="noopener">' + PG.icon('play') + '去上课 ↗</a>' : '') +
+        '<button class="btn soft sm" data-ext-prog="' + esc(c.id) + '">记录进度</button>' +
+        '<button class="btn ghost sm" data-ext-focus="' + esc(c.id) + '">专注此课</button>' +
+        (c.preset ? '' : '<button class="icon-btn sm" data-ext-del="' + esc(c.id) + '" title="删除">' + PG.icon('trash') + '</button>') +
+        '</div></article>';
+    });
+    h += '</div></section>';
+    return h;
+  }
+
+  function openExtProgModal(el, id) {
+    var c = extList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var url = safeUrl(c.url);
+    var html = '<div class="m-head"><h3>记录学习进度</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
+      '<div class="m-body form-body"><div class="ecm-course">' + esc(c.title) + '</div>' +
+      '<div class="form-row two"><div><label>累计已学课时</label><input id="ep-hours" type="number" min="0" max="9999" step="0.5" value="' + (c.doneHours || 0) + '"></div>' +
+      '<div><label>最近学习日期</label><input id="ep-date" type="text" value="' + esc(c.lastAt || U.ymd()) + '" placeholder="YYYY-MM-DD"></div></div>' +
+      '<div class="form-row"><label>学习记录 / 笔记（本机保存）</label><textarea id="ep-notes" rows="5" placeholder="例如：学到资料分析速算，记下基期公式；下次看第 3 讲回放…">' + esc(c.notes || '') + '</textarea></div>' +
+      (url ? '<div class="set-block"><a class="btn soft sm" href="' + esc(url) + '" target="_blank" rel="noopener">打开课程平台 ↗</a></div>' : '') +
+      '</div><div class="m-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="ep-save">保存进度</button></div>';
+    PG.openModal(html, { cls: 'modal-md', onMount: function (root, api) {
+      root.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', api.close); });
+      U.$('#ep-save', root).addEventListener('click', function () {
+        c.doneHours = Math.max(0, +U.$('#ep-hours', root).value || 0);
+        c.lastAt = U.$('#ep-date', root).value.trim() || U.ymd();
+        c.notes = U.$('#ep-notes', root).value.trim();
+        PG.store.save(); api.close(); renderHall(el); PG.toast('学习进度已保存', 'ok');
+      });
+    } });
+  }
+
+  function openAddExtModal(el) {
+    var html = '<div class="m-head"><h3>添加已报名的课程</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
+      '<div class="m-body form-body">' +
+      '<div class="form-row two"><div><label>课程名称 <i>*</i></label><input id="ea-title" type="text" maxlength="60" placeholder="例如：2027 四川省考申论专项班"></div>' +
+      '<div><label>机构 / 平台</label><input id="ea-provider" type="text" maxlength="20" placeholder="例如：中公教育"></div></div>' +
+      '<div class="form-row"><label>上课链接 <i>*</i></label><input id="ea-url" type="url" placeholder="https://..."></div>' +
+      '<div class="form-row"><label>课时 / 备注（可选）</label><input id="ea-hours" type="text" maxlength="80" placeholder="例如：直播 60 课时 + 回放"></div>' +
+      '<div class="set-block"><p class="set-desc">只保存课程名称、链接和你的学习进度，不搬运课程视频或课件内容；数据只存在本机浏览器。</p></div>' +
+      '</div><div class="m-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="ea-save">添加课程</button></div>';
+    PG.openModal(html, { cls: 'modal-md', onMount: function (root, api) {
+      root.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', api.close); });
+      U.$('#ea-save', root).addEventListener('click', function () {
+        var title = U.$('#ea-title', root).value.trim(), url = safeUrl(U.$('#ea-url', root).value);
+        if (!title) { PG.toast('请填写课程名称'); U.$('#ea-title', root).focus(); return; }
+        if (!url) { PG.toast('请填写有效的 http(s) 上课链接'); U.$('#ea-url', root).focus(); return; }
+        PG.store.state.externalCourses.unshift({
+          id: U.uid('ext'), preset: false, icon: '🎓', color: '#365b8a',
+          title: title, provider: U.$('#ea-provider', root).value.trim() || '外部课程',
+          url: url, hours: U.$('#ea-hours', root).value.trim(), price: '',
+          subjects: '', form: '', valid: '', note: '自己添加',
+          doneHours: 0, notes: '', lastAt: '', tags: []
+        });
+        PG.store.save(); api.close(); renderHall(el); PG.toast('已添加到我的外部课程', 'ok');
+      });
+    } });
+  }
+
+  function bindExtCourses(el) {
+    if (CV.extBound === el) return;
+    CV.extBound = el;
+    U.on(el, 'click', '#add-ext-course', function () { openAddExtModal(el); });
+    U.on(el, 'click', '[data-ext-prog]', function (e, t) { openExtProgModal(el, t.getAttribute('data-ext-prog')); });
+    U.on(el, 'click', '[data-ext-focus]', function (e, t) {
+      var c = extList().filter(function (x) { return x.id === t.getAttribute('data-ext-focus'); })[0]; if (!c) return;
+      PG.store.state.timer.label = c.title.slice(0, 40); PG.store.save();
+      location.hash = '#/study'; PG.toast('已把「' + c.title.slice(0, 18) + '」设为本次专注目标', 'ok');
+    });
+    U.on(el, 'click', '[data-ext-del]', function (e, t) {
+      e.stopPropagation();
+      var id = t.getAttribute('data-ext-del');
+      PG.confirm('删除这门外部课程？学习记录也会一并删除。', { okText: '删除', danger: true, title: '删除课程' }).then(function (ok) {
+        if (!ok) return;
+        PG.store.state.externalCourses = extList().filter(function (x) { return x.id !== id; });
+        PG.store.save(); renderHall(el); PG.toast('已删除', 'ok');
+      });
+    });
+  }
+
+  /* =====================================================================
      课程大厅
      ===================================================================== */
   function renderHall(el) {
@@ -59,6 +163,8 @@
       '</div>' +
       (total ? '<div class="hb-prog"><i style="width:' + Math.round(done / total * 100) + '%"></i></div>' : '') +
       '</section>' +
+
+      renderExtCourses(el) +
 
       '<div class="filter-row">' + CATS.map(function (c) {
         var n = c === '全部' ? all.length : all.filter(function (x) { return x.cat === c; }).length;
@@ -100,6 +206,7 @@
     var openNew = function (e) { if (e) e.stopPropagation(); openNewCourseModal(); };
     var nb = U.$('#new-course', el); if (nb) nb.addEventListener('click', openNew);
     U.on(el, 'click', '[data-new]', openNew);
+    bindExtCourses(el);
   }
 
   function estMinutes(c) {

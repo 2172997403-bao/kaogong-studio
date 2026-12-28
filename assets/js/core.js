@@ -69,6 +69,9 @@
       }],
       targets: Object.assign({}, PG.TARGETS),
       customCourses: [],
+      externalCourses: (window.PG_GH && window.PG_GH.externalCourses ? window.PG_GH.externalCourses.map(function (x) {
+        return Object.assign({}, x, { doneHours: 0, notes: '', lastAt: 0 });
+      }) : []),    // 已报名的外部课程（入口 + 学习进度）
       githubQuestions: [],   // 用户自行导入的真题（仅存本机，不上传）
       timer: { phase: 'idle', mode: 'focus', min: 25, remain: 25 * 60, endAt: 0, label: '', cycle: 0 },
       breakMin: 5,

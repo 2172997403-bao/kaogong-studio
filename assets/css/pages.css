@@ -254,9 +254,31 @@
   .rg-list { grid-template-columns: repeat(2, 1fr); }
   .rl-grid { grid-template-columns: 1fr; }
 }
+/* 我报名的外部课程 */
+.ext-course-box { margin-bottom: 16px; border: 1px solid var(--line-2); border-radius: 16px; padding: 15px 17px; background: linear-gradient(135deg, #fffdf8, #faf5e9); box-shadow: var(--shadow); }
+.ec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ec-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.ec-head p { margin: 3px 0 0; font-size: 12px; color: var(--ink-3); }
+.ec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.ec-card { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 13px; padding: 14px 16px; background: #fffdf8; display: flex; flex-direction: column; gap: 8px; }
+.ec-top { display: flex; align-items: center; gap: 8px; }
+.ec-icon { font-size: 20px; line-height: 1; }
+.ec-badge { font-size: 11.5px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 10%, #fff); padding: 2px 9px; border-radius: 6px; }
+.ec-price { margin-left: auto; font-family: var(--num); font-size: 15px; font-weight: 800; color: var(--red-d); }
+.ec-title { margin: 0; font-size: 15.5px; font-weight: 800; }
+.ec-meta { font-size: 12.2px; color: var(--ink-2); line-height: 1.6; }
+.ec-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ink-3); background: #faf6ec; border-radius: 8px; padding: 7px 10px; }
+.ec-prog { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-3); border-top: 1px dashed var(--line); padding-top: 8px; }
+.ec-prog b { font-family: var(--num); font-size: 15px; color: var(--green); }
+.ec-my-note { font-size: 12px; color: var(--ink-2); background: var(--green-soft); border-radius: 8px; padding: 7px 10px; line-height: 1.6; }
+.ec-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: auto; padding-top: 2px; }
+.ecm-course { font-size: 15px; font-weight: 800; padding: 10px 12px; background: #faf6ec; border-radius: 9px; margin-bottom: 12px; }
 @media (max-width: 700px) {
   .res-stats { grid-template-columns: repeat(2, 1fr); }
   .rg-list { grid-template-columns: 1fr; }
   .res-tabs { width: 100%; }
   .res-tab { flex: 1; padding: 8px 6px; font-size: 12px; }
+  .ec-head { flex-direction: column; align-items: flex-start; }
+  .ec-grid { grid-template-columns: 1fr; }
 }
