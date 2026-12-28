@@ -11,6 +11,7 @@
     if (p[0] === 'study') return { name: 'study' };
     if (p[0] === 'wrong') return { name: 'wrong' };
     if (p[0] === 'exam') return { name: 'exam' };
+    if (p[0] === 'resources') return { name: 'resources' };
     if (p[0] === 'class') {
       if (p[1] === 'c' && p[2]) return { name: 'class', view: 'course', courseId: p[2] };
       return { name: 'class', view: 'hall' };
@@ -42,6 +43,7 @@
     }
     else if (r.name === 'wrong') { PG.views.wrong.render(el); currentLeave = null; }
     else if (r.name === 'exam') { PG.views.exam.render(el); currentLeave = null; }
+    else if (r.name === 'resources') { PG.views.resources.render(el); currentLeave = null; }
 
     setNav(r.name === 'class' ? 'class' : r.name);
     document.body.classList.toggle('in-room', r.view === 'room');

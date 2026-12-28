@@ -226,8 +226,12 @@
   }
 
   function slideHtml(slide, si) {
+    var links = (slide.links || []).map(function (x) {
+      return '<a class="ch-src-link" href="' + esc(x.url) + '" target="_blank" rel="noopener">阅读原文：' + esc(x.title) + ' ↗</a>';
+    }).join('');
     var h = '<div class="ch-slide">' +
       '<div class="ch-head"><span class="ch-kicker">' + esc(CV.courseShort || '板书') + '</span><h2 class="ch-title">' + esc(slide.h) + '</h2></div>' +
+      (links ? '<div class="ch-src-links">' + links + '</div>' : '') +
       '<div class="ch-blocks">' + (slide.blocks || []).map(function (b, bi) { return blockHtml(b, si, bi); }).join('') + '</div>' +
       '</div>';
     return h;

@@ -69,6 +69,7 @@
       }],
       targets: Object.assign({}, PG.TARGETS),
       customCourses: [],
+      githubQuestions: [],   // 用户自行导入的真题（仅存本机，不上传）
       timer: { phase: 'idle', mode: 'focus', min: 25, remain: 25 * 60, endAt: 0, label: '', cycle: 0 },
       breakMin: 5,
       meta: { createdAt: Date.now(), bestStreak: 0 }
@@ -186,6 +187,7 @@
   PG.courses = {
     all: function () {
       var list = (window.PG_COURSES || []).concat((window.PG_BANK && window.PG_BANK.bankCourses) || []);
+      if (window.PG_GH && window.PG_GH.guideCourse) list = list.concat([window.PG_GH.guideCourse]);
       return list.concat(state.customCourses || []);
     },
     byId: function (id) {
@@ -206,7 +208,7 @@
     },
     /* 按“资料 → 判断 → 言语 → 数量 → 常识 → 时政 → 考情”的优先级推荐下一讲 */
     nextLesson: function () {
-      var order = ['zl', 'pd', 'xc', 'sl', 'cs', 'sz', 'kq', 'csbk', 'cy'];
+      var order = ['zl', 'pd', 'xc', 'sl', 'cs', 'sz', 'kq', 'csbk', 'cy', 'gwy'];
       var list = PG.courses.all();
       list.sort(function (a, b) {
         var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
