@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="攀枝花 2027 考公自习室与课堂：番茄钟、白噪音、攀老师讲课、随堂测、错题本、模考成绩">
+  <title>攀枝花 2027 · 考公自习室与课堂</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b342c'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23f3d9a4' font-family='KaiTi,STKaiti,serif'%3E攀%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/views.css">
+  <link rel="stylesheet" href="assets/css/classroom.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/home" aria-label="回到今日">
+        <span class="brand-seal">攀</span>
+        <span class="brand-text"><b>攀枝花 2027</b><small>考公自习室 · 课堂</small></span>
+      </a>
+
+      <nav class="nav" aria-label="主导航">
+        <a class="nav-link" data-nav="home" href="#/home">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
+          <span>今日</span>
+        </a>
+        <a class="nav-link" data-nav="study" href="#/study">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.8 1.8"/><path d="M9 2h6"/></svg></span>
+          <span>自习室</span>
+          <i class="nav-dot" id="nav-study-dot" style="display:none"></i>
+        </a>
+        <a class="nav-link" data-nav="class" href="#/class">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M7 21h10"/><path d="M12 17v4"/><path d="M7 9.5h6"/><path d="M7 12.8h4"/></svg></span>
+          <span>课堂</span>
+        </a>
+        <a class="nav-link" data-nav="wrong" href="#/wrong">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5z"/><path d="M9 8h6"/><path d="m9.2 15.2 5.6-5.6"/><path d="m14.8 15.2-5.6-5.6"/></svg></span>
+          <span>错题本</span>
+          <i class="nav-badge" id="nav-wrong-badge" style="display:none"></i>
+        </a>
+        <a class="nav-link" data-nav="exam" href="#/exam">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>
+          <span>模考成绩</span>
+        </a>
+      </nav>
+
+      <div class="side-spacer"></div>
+
+      <div class="side-count">
+        <div class="sc-top"><span>距离 2027 四川省考笔试</span></div>
+        <div class="sc-num"><b id="side-days">—</b><span>天</span></div>
+        <div class="sc-sub">主战场：攀枝花 · 计算机类岗位</div>
+      </div>
+
+      <button class="side-data" id="open-settings" title="设置、导出备份、重置数据">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1.05-1.47 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.47-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.77.32h.08A1.6 1.6 0 0 0 9.9 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 .97 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.32 1.77v.08a1.6 1.6 0 0 0 1.47.97H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5.97z"/></svg>
+        <span>设置与数据备份</span>
+      </button>
+      <div class="side-foot">本地应用 · 数据只存在这台电脑</div>
+    </aside>
+
+    <main class="main">
+      <div id="view">
+        <div class="boot">正在打开自习室…</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="mini-timer" class="mini-timer" role="button" title="回到自习室"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script src="assets/js/data/banks.js"></script>
+  <script src="assets/js/data/helpers.js"></script>
+  <script src="assets/js/data/courses_zl.js"></script>
+  <script src="assets/js/data/courses_pd.js"></script>
+  <script src="assets/js/data/courses_xc.js"></script>
+  <script src="assets/js/data/courses_sl.js"></script>
+  <script src="assets/js/data/courses_cs.js"></script>
+  <script src="assets/js/data/courses_sz_kq.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/sound.js"></script>
+  <script src="assets/js/tts.js"></script>
+  <script src="assets/js/importer.js"></script>
+  <script src="assets/js/views/home.js"></script>
+  <script src="assets/js/views/study.js"></script>
+  <script src="assets/js/views/classroom.js"></script>
+  <script src="assets/js/views/wrongbook.js"></script>
+  <script src="assets/js/views/exam.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
