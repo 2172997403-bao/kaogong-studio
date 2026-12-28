@@ -28,12 +28,18 @@
     });
     var off = U.$('#snd-off', el); if (off) off.hidden = !now;
   }
+  function qqOutchain(songid) {
+    return 'https://i.y.qq.com/n2/m/outchain/player/index.html?songid=' + songid + '&songtype=0';
+  }
   function qqSrcFrom(text) {
     var s = String(text || '').trim();
     if (!s) return null;
+    if (/^\d{6,12}$/.test(s)) return qqOutchain(s);
     var m = s.match(/<iframe[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
     var url = m ? m[1] : (s.indexOf('<') < 0 ? s : '');
     url = String(url || '').trim().replace(/^\/\//, 'https://');
+    var sid = s.match(/songid=(\d{6,12})/i);
+    if (sid && /^https?:\/\/([\w-]+\.)*qq\.com\//i.test(url)) return qqOutchain(sid[1]);
     if (!/^https?:\/\//i.test(url)) return null;
     try {
       var host = new URL(url).hostname.toLowerCase();
@@ -41,15 +47,19 @@
     } catch (e) { }
     return null;
   }
+  function qqSongLink(text) {
+    var m = String(text || '').match(/https?:\/\/y\.qq\.com\/n\/ryqq\/songDetail\/[A-Za-z0-9]+/i);
+    return m ? m[0] : 'https://y.qq.com';
+  }
   function qqHeightFrom(text) {
     var m = String(text || '').match(/height\s*=\s*["']?(\d{2,4})/i);
     return m ? U.clamp(+m[1], 80, 360) : 120;
   }
   function openQQModal(el) {
-    var html = '<div class="m-head"><h3>设置 QQ 音乐歌单播放器</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
+    var html = '<div class="m-head"><h3>设置 QQ 音乐外链播放器</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
       '<div class="m-body form-body">' +
-      '<p class="set-desc">在 QQ 音乐网页版（<b>y.qq.com</b>）打开你的歌单 →「分享」→ 复制嵌入代码（iframe），粘贴到下面。也可以直接填官方播放器链接。为安全起见，只接受 <b>qq.com</b> 域名，其他代码会被忽略。</p>' +
-      '<textarea id="qqm-code" rows="6" placeholder="把 QQ 音乐分享得到的 &lt;iframe ...&gt; 代码粘贴到这里"></textarea>' +
+      '<p class="set-desc">在 QQ 音乐网页版（<b>y.qq.com</b>）打开歌曲 →「分享」→ 复制链接，粘贴到下面即可自动转成官方外链播放器；也支持直接粘贴 <b>&lt;iframe&gt;</b> 嵌入代码或纯数字 songid。只接受 <b>qq.com</b> 域名。注意：腾讯对第三方站点可能限制音频流，听完整版请点「去 QQ 音乐听完整版」。</p>' +
+      '<textarea id="qqm-code" rows="5" placeholder="粘贴 QQ 音乐歌曲分享链接（含 songid=...）或 &lt;iframe ...&gt; 嵌入代码"></textarea>' +
       '<div id="qqm-err" class="import-error" hidden></div></div>' +
       '<div class="m-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="qqm-save">保存播放器</button></div>';
     PG.openModal(html, { cls: 'modal-md', onMount: function (root, api) {
@@ -64,6 +74,7 @@
         var st = PG.store.state;
         st.settings.qqMusicSrc = src;
         st.settings.qqMusicHeight = qqHeightFrom(raw);
+        st.settings.qqMusicSongUrl = qqSongLink(raw);
         PG.store.save(); api.close(); PG.views.study.rerender(el);
         PG.toast('QQ 音乐播放器已设置', 'ok');
       });
@@ -255,13 +266,13 @@
 
         /* QQ 音乐官方分享播放器 */
         '<section class="card qqmusic-card">' +
-        '<div class="card-head"><div><h2 class="card-title">QQ 音乐 · 我的歌单</h2><p class="card-sub">粘贴 QQ 音乐官方分享嵌入代码，边听自己的歌单边专注；会员/版权受限曲目可能仍需登录</p></div>' +
-        '<div class="qqm-actions"><button class="btn ghost sm" id="qqm-edit">' + (st.settings.qqMusicSrc ? '更换歌单' : '填入嵌入代码') + '</button>' +
+        '<div class="card-head"><div><h2 class="card-title">QQ 音乐 · 外链播放器</h2><p class="card-sub">已预置官方外链播放器；粘贴歌曲分享链接或嵌入代码可换歌。注：腾讯按来源限制，第三方站点可能只显示界面不出声，听完整版请点进 QQ 音乐</p></div>' +
+        '<div class="qqm-actions"><button class="btn ghost sm" id="qqm-edit">' + (st.settings.qqMusicSrc ? '换一首歌' : '填入代码') + '</button>' +
         (st.settings.qqMusicSrc ? '<button class="btn ghost sm" id="qqm-clear">清除</button>' : '') +
-        '<a class="btn soft sm" href="https://y.qq.com" target="_blank" rel="noopener">打开 QQ 音乐 ↗</a></div></div>' +
+        '<a class="btn soft sm" href="' + esc(st.settings.qqMusicSongUrl || (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.songUrl : 'https://y.qq.com')) + '" target="_blank" rel="noopener">去 QQ 音乐听完整版 ↗</a></div></div>' +
         (st.settings.qqMusicSrc
-          ? '<div class="qqm-frame"><iframe src="' + esc(st.settings.qqMusicSrc) + '" height="' + (st.settings.qqMusicHeight || 120) + '" frameborder="0" scrolling="no" allow="autoplay" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>'
-          : '<div class="qqm-empty">还没有设置歌单。在 QQ 音乐打开你的歌单 →「分享」→ 复制嵌入代码，点「填入嵌入代码」粘贴即可；设置只保存在本机浏览器。</div>') +
+          ? '<div class="qqm-frame"><iframe src="' + esc(st.settings.qqMusicSrc) + '" height="' + (st.settings.qqMusicHeight || 66) + '" frameborder="0" scrolling="no" allow="autoplay" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>'
+          : '<div class="qqm-empty">还没有设置播放器。在 QQ 音乐打开歌曲 →「分享」→ 复制链接，点「填入代码」粘贴即可；设置只保存在本机浏览器。</div>') +
         '</section>' +
 
         /* 氛围座位 */

@@ -56,7 +56,9 @@
 
   function defaults() {
     return {
-      settings: { name: '', rate: 1, voice: '', autoNext: true, chime: true, volume: 0.6, seatGoal: '', lastSound: '', qqMusicSrc: '', qqMusicHeight: 120 },
+      settings: { name: '', rate: 1, voice: '', autoNext: true, chime: true, volume: 0.6, seatGoal: '', lastSound: '',
+        qqMusicSrc: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.embed : ''),
+        qqMusicHeight: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.height : 66) },
       sessions: [],        // {id, date, minutes, label, kind:'focus'|'class', ts}
       lessonProg: {},      // lessonId -> {status:'doing'|'done', slide, seconds, lastAt}
       notes: {},           // lessonId -> text
