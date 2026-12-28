@@ -58,28 +58,53 @@
     var m = String(text || '').match(/height\s*=\s*["']?(\d{2,4})/i);
     return m ? U.clamp(+m[1], 80, 360) : 120;
   }
-  function qqPlaylist() { return (window.PG_GH && window.PG_GH.qqMusicPlaylist) || null; }
+  function qqLists() {
+    var gh = window.PG_GH || {};
+    if (gh.qqMusicPlaylists && gh.qqMusicPlaylists.length) return gh.qqMusicPlaylists;
+    return gh.qqMusicPlaylist ? [gh.qqMusicPlaylist] : [];
+  }
+  function qqListIdx(st) { var l = qqLists(); return U.clamp(+st.settings.qqMusicList || 0, 0, Math.max(0, l.length - 1)); }
+  function qqList(st) { return qqLists()[qqListIdx(st)] || null; }
+  function qqPlaylist() { return qqLists()[0] || null; }   // 兼容旧引用
   function qqIndex(st) {
-    var p = qqPlaylist(); if (!p) return 0;
+    var p = qqList(st); if (!p) return 0;
     return U.clamp(+st.settings.qqMusicIndex || 0, 0, p.songs.length - 1);
   }
-  function qqSong(st) { var p = qqPlaylist(); return p ? p.songs[qqIndex(st)] : null; }
+  function qqSong(st) { var p = qqList(st); return p ? p.songs[qqIndex(st)] : null; }
+  /* 记住每个歌单上次听到哪一首 */
+  function qqPos(st, p) {
+    var m = st.settings.qqMusicPos || {};
+    var i = m[p.id]; if (i == null) i = p.defaultIndex || 0;
+    return U.clamp(+i || 0, 0, p.songs.length - 1);
+  }
   /* 用户点歌单里的某一首：切到该曲的官方外链播放器，并关掉本地合成音，避免两个声音叠在一起 */
   function qqSelect(st, i, keepOn) {
-    var p = qqPlaylist(), s; if (!p) return;
+    var p = qqList(st), s; if (!p) return;
     i = U.clamp(i, 0, p.songs.length - 1); s = p.songs[i];
+    st.settings.qqMusicPos = st.settings.qqMusicPos || {};
+    st.settings.qqMusicPos[p.id] = i;
     st.settings.qqMusicIndex = i;
     st.settings.qqMusicCustom = false;
     st.settings.qqMusicSrc = qqOutchain(s.id);
     st.settings.qqMusicHeight = 66;
     st.settings.qqMusicSongUrl = 'https://y.qq.com/n/ryqq/songDetail/' + s.mid;
+    st.settings.biliOn = false;
     if (!keepOn) st.settings.qqMusicOn = true;
     if (PG.sound && PG.sound.current()) PG.sound.stop();
   }
-  /* 迁移旧浏览器数据：以前预置的是无关单曲，现在一律对齐到用户自己的歌单 */
+  /* 切歌单：带上该歌单上次的位置，并开启播放器 */
+  function qqSelectList(st, li) {
+    var l = qqLists(); if (!l.length) return;
+    st.settings.qqMusicList = U.clamp(li, 0, l.length - 1);
+    var p = qqList(st);
+    qqSelect(st, qqPos(st, p));
+  }
+  /* 迁移旧浏览器数据：旧版预置的是无关单曲，现在一律对齐到用户自己的歌单 */
   function qqMigrate(st) {
-    var p = qqPlaylist(); if (!p || st.settings.qqMusicCustom) return;
-    var i = qqIndex(st), want = qqOutchain(p.songs[i].id);
+    var l = qqLists(); if (!l.length) return;
+    if (+st.settings.qqMusicList >= l.length) st.settings.qqMusicList = 0;
+    if (st.settings.qqMusicCustom) return;
+    var p = qqList(st), i = qqIndex(st), want = qqOutchain(p.songs[i].id);
     if (st.settings.qqMusicSrc === want) return;
     st.settings.qqMusicIndex = i;
     st.settings.qqMusicSrc = want;
@@ -88,10 +113,10 @@
     PG.store.save();
   }
   function openQQModal(el) {
-    var p = qqPlaylist();
+    var p = qqList(PG.store.state) || qqPlaylist();
     var html = '<div class="m-head"><h3>自定义 QQ 音乐外链播放器</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
       '<div class="m-body form-body">' +
-      '<p class="set-desc">' + (p ? '你的「' + esc(p.title) + '」歌单已内置，直接在卡片里点歌切歌即可。' : '') +
+      '<p class="set-desc">' + (p ? '你的歌单已内置（' + qqLists().map(function (x) { return '「' + esc(x.title) + '」' + x.songNum + ' 首'; }).join('、') + '），直接在卡片里点歌切歌即可。' : '') +
       '这里可在 QQ 音乐网页版（<b>y.qq.com</b>）打开<b>单曲</b> →「分享」→ 复制链接，粘贴后自动转成官方外链播放器；也支持 <b>&lt;iframe&gt;</b> 嵌入代码或纯数字 songid，只接受 <b>qq.com</b> 域名。歌单链接不能外链播放，请用上面的歌单卡片。腾讯对第三方站点限制音频流，听原曲请点「去 QQ 音乐听」。</p>' +
       '<textarea id="qqm-code" rows="5" placeholder="粘贴 QQ 音乐单曲分享链接（含 songid=...）或 &lt;iframe ...&gt; 嵌入代码"></textarea>' +
       '<div id="qqm-err" class="import-error" hidden></div></div>' +
@@ -103,7 +128,7 @@
         if (!src) {
           var e = U.$('#qqm-err', root); e.hidden = false;
           e.textContent = /playlist|disstid|c6\.y\.qq\.com\/base\/fcgi-bin\/u/i.test(raw)
-            ? '这是歌单分享链接，官方外链播放器只支持单曲。你的「' + (p ? esc(p.title) : '') + '」歌单已内置在自习室卡片里，点曲目即可切换。'
+            ? '这是歌单分享链接，官方外链播放器只支持单曲。你分享的歌单已内置在自习室卡片里，点曲目即可切换。'
             : '没有识别到 qq.com 的播放器地址，请确认粘贴的是 QQ 音乐官方分享嵌入代码或单曲播放器链接。';
           return;
         }
@@ -120,17 +145,25 @@
     } });
   }
   var qqExpanded = false;
+  var qqQuery = '';
   function qqCardHtml(st) {
-    var p = qqPlaylist(); if (!p) return '';
-    var i = qqIndex(st), s = p.songs[i], on = st.settings.qqMusicOn !== false && !!st.settings.qqMusicSrc;
-    var list = (qqExpanded ? p.songs : p.songs.slice(0, 8));
+    var lists = qqLists(); if (!lists.length) return '';
+    var p = qqList(st), i = qqIndex(st), s = p.songs[i];
+    var on = st.settings.qqMusicOn !== false && !!st.settings.qqMusicSrc;
+    var total = lists.reduce(function (n, x) { return n + x.songNum; }, 0);
+    var listSum = lists.map(function (x) { return '「' + esc(x.title) + '」' + x.songNum + ' 首'; }).join(' + ');
     var h = '<section class="card qqmusic-card" id="qqmusic-card">' +
       '<div class="card-head"><div><h2 class="card-title">QQ 音乐 · 我的歌单「' + esc(p.title) + '」</h2>' +
-      '<p class="card-sub">你分享的歌单已同步到自习室，' + p.songNum + ' 首纯音乐；点曲目切换官方外链播放器，随时可开可关</p></div>' +
+      '<p class="card-sub">你分享的 ' + lists.length + ' 个歌单（' + listSum + '，共 ' + total + ' 首）已同步到自习室；点曲目切换官方外链播放器，随时可开可关</p></div>' +
       '<div class="qqm-actions">' +
       (st.settings.qqMusicCustom ? '<button class="btn ghost sm" id="qqm-back">回到我的歌单</button>' : '') +
       '<button class="btn ghost sm" id="qqm-edit">自定义嵌入代码</button>' +
       '<a class="btn soft sm" href="' + esc(p.url) + '" target="_blank" rel="noopener">去 QQ 音乐打开歌单 ↗</a></div></div>' +
+
+      (lists.length > 1 ? '<div class="qqm-tabs" role="tablist">' + lists.map(function (x, k) {
+        return '<button class="qqm-tab' + (k === qqListIdx(st) && !st.settings.qqMusicCustom ? ' active' : '') + '" data-qq-list="' + k + '">' +
+          '<b>' + esc(x.title) + '</b><small>' + x.songNum + ' 首</small></button>';
+      }).join('') + '</div>' : '') +
 
       '<div class="qqm-pl-head">' +
       '<img class="qqm-cover" src="' + esc(p.cover) + '" alt="歌单封面" referrerpolicy="no-referrer" loading="lazy">' +
@@ -149,15 +182,45 @@
       (on ? '<div class="qqm-frame"><iframe src="' + esc(st.settings.qqMusicSrc) + '" height="' + (st.settings.qqMusicHeight || 66) + '" frameborder="0" scrolling="no" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>'
         : '<div class="qqm-empty">播放器已关闭。点「开启播放器」加载官方外链；也可用上面的「纯音乐 / Emo 氛围」本地合成音，一定能出声且完全离线。</div>') +
 
-      '<div class="qqm-list-head"><span>歌单曲目 · ' + p.songNum + ' 首</span>' +
-      (p.songs.length > 8 ? '<button class="link" id="qqm-expand">' + (qqExpanded ? '收起' : '展开全部 ' + p.songNum + ' 首') + '</button>' : '') + '</div>' +
-      '<ul class="qqm-songs">' + list.map(function (x, k) {
-        var idx = qqExpanded ? k : k;
-        return '<li><button class="qq-song' + (idx === i && !st.settings.qqMusicCustom ? ' active' : '') + '" data-qq-song="' + idx + '">' +
-          '<span class="qq-song-no">' + U.pad(idx + 1) + '</span><span class="qq-song-main"><b>' + esc(x.name) + '</b><small>' + esc(x.singer) + '</small></span>' +
+      '<div class="qqm-list-head"><span id="qqm-count">歌单曲目 · ' + p.songNum + ' 首</span>' +
+      '<div class="qqm-list-tools"><input id="qqm-search" type="search" placeholder="搜索歌名 / 歌手" value="' + esc(qqQuery) + '" autocomplete="off">' +
+      (p.songs.length > 8 ? '<button class="link" id="qqm-expand">' + (qqExpanded ? '收起' : '展开全部 ' + p.songNum + ' 首') + '</button>' : '') + '</div></div>' +
+      '<ul class="qqm-songs' + (qqExpanded || qqQuery ? '' : ' collapsed') + '" id="qqm-songs">' + p.songs.map(function (x, k) {
+        return '<li data-q="' + esc((x.name + ' ' + x.singer).toLowerCase()) + '"><button class="qq-song' + (k === i && !st.settings.qqMusicCustom ? ' active' : '') + '" data-qq-song="' + k + '">' +
+          '<span class="qq-song-no">' + U.pad(k + 1) + '</span><span class="qq-song-main"><b>' + esc(x.name) + '</b><small>' + esc(x.singer) + '</small></span>' +
           (x.free ? '' : '<span class="qq-song-vip">VIP</span>') + '<span class="qq-song-time">' + esc(x.time) + '</span></button></li>';
       }).join('') + '</ul></section>';
     return h;
+  }
+  /* 搜索过滤：不重绘整页，直接开关 li 的 hidden，输入时不丢焦点 */
+  function qqFilter(el, q) {
+    var ul = U.$('#qqm-songs', el); if (!ul) return;
+    var p = qqList(PG.store.state); if (!p) return;
+    q = String(q || '').trim().toLowerCase();
+    var n = 0;
+    U.$$('li', ul).forEach(function (li) {
+      var hit = !q || (li.getAttribute('data-q') || '').indexOf(q) >= 0;
+      li.hidden = !hit; if (hit) n++;
+    });
+    ul.classList.toggle('collapsed', !q && !qqExpanded);
+    ul.classList.toggle('filtering', !!q);
+    var c = U.$('#qqm-count', el); if (c) c.textContent = q ? '搜索「' + q + '」· ' + n + ' / ' + p.songNum + ' 首' : '歌单曲目 · ' + p.songNum + ' 首';
+  }
+  /* B 站 emo 合集（官方外链播放器，第三方站点可正常出声） */
+  function biliMix() { return (window.PG_GH && window.PG_GH.biliMix) || null; }
+  function biliCardHtml(st) {
+    var b = biliMix(); if (!b) return '';
+    var on = !!st.settings.biliOn;
+    return '<section class="card bilimix-card" id="bilimix-card">' +
+      '<div class="card-head"><div><h2 class="card-title">B 站 · Emo 合集「音乐一响，遗憾登场」</h2>' +
+      '<p class="card-sub">你分享的 B 站 emo 合集：UP 主 ' + esc(b.owner) + ' · 共 ' + b.parts + ' 段；B 站官方播放器，点播放就能出声，和 QQ 歌单 / 本地音不会同时响</p></div>' +
+      '<div class="qqm-actions">' +
+      '<button class="btn ' + (on ? 'ghost' : 'primary') + ' sm" id="bili-toggle">' + (on ? '⏸ 关闭 B 站播放器' : '▶ 开启 B 站播放器') + '</button>' +
+      '<a class="btn soft sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">去 B 站看完整合集 ↗</a></div></div>' +
+      (on
+        ? '<div class="bili-frame"><iframe src="' + esc(b.embed) + '" frameborder="0" scrolling="no" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>'
+        : '<div class="bili-off"><img class="bili-cover" src="' + esc(b.cover) + '" alt="" referrerpolicy="no-referrer" loading="lazy"><div class="bili-off-txt"><b>' + esc(b.title) + '</b><p>' + esc(b.note) + '</p></div></div>') +
+      '</section>';
   }
 
   /* ---------------- 计时器 ---------------- */
@@ -347,6 +410,9 @@
         /* QQ 音乐 · 用户自己的歌单 */
         qqCardHtml(st) +
 
+        /* B 站 Emo 合集 */
+        biliCardHtml(st) +
+
         /* 氛围座位 */
         '<section class="card seat-card">' +
         '<div class="card-head"><div><h2 class="card-title">自习室 · 今日同桌</h2><p class="card-sub">模拟氛围（非真实在线用户），给自己一点“有人在旁边学”的感觉</p></div></div>' +
@@ -405,15 +471,21 @@
         if (!PG.sound.supported) { PG.toast('当前浏览器不支持网页音频'); return; }
         var now = PG.sound.toggle(id);
         st.settings.volume = (st.settings.volume == null ? 0.6 : st.settings.volume);
-        // 本地合成音与 QQ 外链不同时响
-        if (now && st.settings.qqMusicOn !== false) { st.settings.qqMusicOn = false; PG.store.save(); PG.views.study.rerender(el); return; }
+        // 本地合成音与 QQ 外链 / B 站播放器不同时响
+        if (now && (st.settings.qqMusicOn !== false || st.settings.biliOn)) {
+          st.settings.qqMusicOn = false; st.settings.biliOn = false;
+          PG.store.save(); PG.views.study.rerender(el); return;
+        }
         PG.store.save();
         updateSoundTiles(el, now);
       });
       var offBtn = U.$('#snd-off', el);
       if (offBtn) offBtn.addEventListener('click', function () {
         PG.sound.stop();
-        if (st.settings.qqMusicOn !== false) { st.settings.qqMusicOn = false; PG.store.save(); PG.views.study.rerender(el); return; }
+        if (st.settings.qqMusicOn !== false || st.settings.biliOn) {
+          st.settings.qqMusicOn = false; st.settings.biliOn = false;
+          PG.store.save(); PG.views.study.rerender(el); return;
+        }
         updateSoundTiles(el, ''); PG.toast('背景音已关闭');
       });
       var vol = U.$('#snd-vol', el);
@@ -426,32 +498,66 @@
       if (qtoggle) qtoggle.addEventListener('click', function () {
         var cur = PG.store.state.settings;
         cur.qqMusicOn = !(cur.qqMusicOn !== false);
-        if (cur.qqMusicOn && qqPlaylist() && !cur.qqMusicCustom) qqSelect(PG.store.state, qqIndex(PG.store.state), true);
+        if (cur.qqMusicOn) cur.biliOn = false;
+        if (cur.qqMusicOn && qqLists().length && !cur.qqMusicCustom) qqSelect(PG.store.state, qqIndex(PG.store.state), true);
+        if (cur.qqMusicOn && PG.sound && PG.sound.current()) PG.sound.stop();
         PG.store.save(); PG.views.study.rerender(el);
         PG.toast(cur.qqMusicOn ? 'QQ 音乐播放器已开启' : 'QQ 音乐已关闭', 'ok');
       });
+      var btoggle = U.$('#bili-toggle', el);
+      if (btoggle) btoggle.addEventListener('click', function () {
+        var s = PG.store.state, next = !s.settings.biliOn;
+        s.settings.biliOn = next;
+        if (next) {
+          s.settings.qqMusicOn = false;
+          if (PG.sound && PG.sound.current()) PG.sound.stop();
+        }
+        PG.store.save(); PG.views.study.rerender(el);
+        PG.toast(next ? 'B 站 emo 合集已开启，点播放器里的播放键即可' : 'B 站播放器已关闭', 'ok');
+      });
       var qprev = U.$('#qqm-prev', el), qnext = U.$('#qqm-next', el);
       function qqStep(d) {
-        var s = PG.store.state, p = qqPlaylist(); if (!p) return;
+        var s = PG.store.state, p = qqList(s); if (!p) return;
         if (s.settings.qqMusicCustom) s.settings.qqMusicCustom = false;
         qqSelect(s, (qqIndex(s) + d + p.songs.length) % p.songs.length);
         PG.store.save(); PG.views.study.rerender(el);
       }
       if (qprev) qprev.addEventListener('click', function () { qqStep(-1); });
       if (qnext) qnext.addEventListener('click', function () { qqStep(1); });
-      var qsongs = U.$('.qqm-songs', el);
+      var qsongs = U.$('#qqm-songs', el);
       if (qsongs) qsongs.addEventListener('click', function (e) {
         var b = e.target.closest('[data-qq-song]'); if (!b) return;
         qqSelect(PG.store.state, +b.getAttribute('data-qq-song'));
         PG.store.save(); PG.views.study.rerender(el);
         PG.toast('已切到「' + qqSong(PG.store.state).name + '」', 'ok');
       });
+      var qtabs = U.$('.qqm-tabs', el);
+      if (qtabs) qtabs.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-qq-list]'); if (!b) return;
+        qqQuery = ''; qqExpanded = false;
+        qqSelectList(PG.store.state, +b.getAttribute('data-qq-list'));
+        PG.store.save(); PG.views.study.rerender(el);
+        PG.toast('已切到歌单「' + qqList(PG.store.state).title + '」', 'ok');
+      });
+      var qsearch = U.$('#qqm-search', el);
+      if (qsearch) qsearch.addEventListener('input', function (e) {
+        qqQuery = e.target.value;
+        qqFilter(el, qqQuery);
+      });
       var qexpand = U.$('#qqm-expand', el);
-      if (qexpand) qexpand.addEventListener('click', function () { qqExpanded = !qqExpanded; PG.views.study.rerender(el); });
+      if (qexpand) qexpand.addEventListener('click', function () {
+        qqExpanded = !qqExpanded;
+        var ul = U.$('#qqm-songs', el);
+        if (qqExpanded) qqQuery = '';
+        if (ul) ul.classList.toggle('collapsed', !qqExpanded);
+        var s = U.$('#qqm-search', el); if (s) s.value = '';
+        qqFilter(el, '');
+        qexpand.textContent = qqExpanded ? '收起' : '展开全部 ' + qqList(PG.store.state).songNum + ' 首';
+      });
       var qback = U.$('#qqm-back', el);
       if (qback) qback.addEventListener('click', function () {
         var s = PG.store.state; s.settings.qqMusicCustom = false;
-        qqSelect(s, qqIndex(s)); PG.store.save(); PG.views.study.rerender(el); PG.toast('已回到「' + qqPlaylist().title + '」歌单', 'ok');
+        qqSelect(s, qqIndex(s)); PG.store.save(); PG.views.study.rerender(el); PG.toast('已回到「' + qqList(s).title + '」歌单', 'ok');
       });
 
       // 座位
