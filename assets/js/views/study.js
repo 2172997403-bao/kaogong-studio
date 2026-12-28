@@ -48,7 +48,7 @@
       '<a class="btn soft sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">去 B 站看这个合集 ↗</a></div></div>' +
       (list.length > 1 ? '<div class="bili-tabs" role="tablist">' + list.map(function (x, k) {
         return '<button class="bili-tab' + (k === biliIdx(st) ? ' active' : '') + '" data-bili-tab="' + k + '" title="' + esc(x.title) + '">' +
-          '<b>' + (k === 0 ? 'emo 合集' : '经典歌合集') + '</b><small>' + esc(x.duration) + '</small></button>';
+          '<b>' + esc(x.tab || x.title.slice(0, 10)) + '</b><small>' + esc(x.duration) + '</small></button>';
       }).join('') + '</div>' : '') +
       (on
         ? '<div class="bili-frame"><iframe src="' + esc(b.embed) + '" frameborder="0" scrolling="no" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>'
