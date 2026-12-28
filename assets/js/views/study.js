@@ -28,6 +28,47 @@
     });
     var off = U.$('#snd-off', el); if (off) off.hidden = !now;
   }
+  function qqSrcFrom(text) {
+    var s = String(text || '').trim();
+    if (!s) return null;
+    var m = s.match(/<iframe[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+    var url = m ? m[1] : (s.indexOf('<') < 0 ? s : '');
+    url = String(url || '').trim().replace(/^\/\//, 'https://');
+    if (!/^https?:\/\//i.test(url)) return null;
+    try {
+      var host = new URL(url).hostname.toLowerCase();
+      if (host === 'qq.com' || host.slice(-7) === '.qq.com') return url;
+    } catch (e) { }
+    return null;
+  }
+  function qqHeightFrom(text) {
+    var m = String(text || '').match(/height\s*=\s*["']?(\d{2,4})/i);
+    return m ? U.clamp(+m[1], 80, 360) : 120;
+  }
+  function openQQModal(el) {
+    var html = '<div class="m-head"><h3>设置 QQ 音乐歌单播放器</h3><button class="icon-btn m-close" data-close>' + PG.icon('close') + '</button></div>' +
+      '<div class="m-body form-body">' +
+      '<p class="set-desc">在 QQ 音乐网页版（<b>y.qq.com</b>）打开你的歌单 →「分享」→ 复制嵌入代码（iframe），粘贴到下面。也可以直接填官方播放器链接。为安全起见，只接受 <b>qq.com</b> 域名，其他代码会被忽略。</p>' +
+      '<textarea id="qqm-code" rows="6" placeholder="把 QQ 音乐分享得到的 &lt;iframe ...&gt; 代码粘贴到这里"></textarea>' +
+      '<div id="qqm-err" class="import-error" hidden></div></div>' +
+      '<div class="m-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="qqm-save">保存播放器</button></div>';
+    PG.openModal(html, { cls: 'modal-md', onMount: function (root, api) {
+      root.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', api.close); });
+      U.$('#qqm-save', root).addEventListener('click', function () {
+        var raw = U.$('#qqm-code', root).value, src = qqSrcFrom(raw);
+        if (!src) {
+          var e = U.$('#qqm-err', root); e.hidden = false;
+          e.textContent = '没有识别到 qq.com 的播放器地址，请确认粘贴的是 QQ 音乐官方分享嵌入代码或播放器链接。';
+          return;
+        }
+        var st = PG.store.state;
+        st.settings.qqMusicSrc = src;
+        st.settings.qqMusicHeight = qqHeightFrom(raw);
+        PG.store.save(); api.close(); PG.views.study.rerender(el);
+        PG.toast('QQ 音乐播放器已设置', 'ok');
+      });
+    } });
+  }
 
   /* ---------------- 计时器 ---------------- */
   var T = PG.timer = {
@@ -212,6 +253,17 @@
         (PG.sound.supported ? '' : '<p class="muted">当前浏览器不支持网页音频，建议用 Chrome / Edge 打开。</p>') +
         '</section>' +
 
+        /* QQ 音乐官方分享播放器 */
+        '<section class="card qqmusic-card">' +
+        '<div class="card-head"><div><h2 class="card-title">QQ 音乐 · 我的歌单</h2><p class="card-sub">粘贴 QQ 音乐官方分享嵌入代码，边听自己的歌单边专注；会员/版权受限曲目可能仍需登录</p></div>' +
+        '<div class="qqm-actions"><button class="btn ghost sm" id="qqm-edit">' + (st.settings.qqMusicSrc ? '更换歌单' : '填入嵌入代码') + '</button>' +
+        (st.settings.qqMusicSrc ? '<button class="btn ghost sm" id="qqm-clear">清除</button>' : '') +
+        '<a class="btn soft sm" href="https://y.qq.com" target="_blank" rel="noopener">打开 QQ 音乐 ↗</a></div></div>' +
+        (st.settings.qqMusicSrc
+          ? '<div class="qqm-frame"><iframe src="' + esc(st.settings.qqMusicSrc) + '" height="' + (st.settings.qqMusicHeight || 120) + '" frameborder="0" scrolling="no" allow="autoplay" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>'
+          : '<div class="qqm-empty">还没有设置歌单。在 QQ 音乐打开你的歌单 →「分享」→ 复制嵌入代码，点「填入嵌入代码」粘贴即可；设置只保存在本机浏览器。</div>') +
+        '</section>' +
+
         /* 氛围座位 */
         '<section class="card seat-card">' +
         '<div class="card-head"><div><h2 class="card-title">自习室 · 今日同桌</h2><p class="card-sub">模拟氛围（非真实在线用户），给自己一点“有人在旁边学”的感觉</p></div></div>' +
@@ -277,6 +329,17 @@
       if (offBtn) offBtn.addEventListener('click', function () { PG.sound.stop(); updateSoundTiles(el, ''); PG.toast('背景音已关闭'); });
       var vol = U.$('#snd-vol', el);
       if (vol) vol.addEventListener('input', function (e) { var v = +e.target.value / 100; st.settings.volume = v; PG.sound.setVolume(v); PG.store.save(); });
+
+      // QQ 音乐嵌入播放器
+      var qedit = U.$('#qqm-edit', el);
+      if (qedit) qedit.addEventListener('click', function () { openQQModal(el); });
+      var qclear = U.$('#qqm-clear', el);
+      if (qclear) qclear.addEventListener('click', function () {
+        PG.confirm('清除已设置的 QQ 音乐播放器？', { okText: '清除' }).then(function (ok) {
+          if (!ok) return;
+          st.settings.qqMusicSrc = ''; PG.store.save(); PG.views.study.rerender(el); PG.toast('已清除');
+        });
+      });
 
       // 座位
       var sn = U.$('#seat-name', el), sg = U.$('#seat-goal', el);

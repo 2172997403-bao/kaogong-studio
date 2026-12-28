@@ -192,6 +192,11 @@
 .sound-group-label:first-of-type { margin-top: 4px; }
 .sound-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
 .sound-grid.music { grid-template-columns: repeat(3, 1fr); }
+.qqmusic-card .card-head { flex-wrap: wrap; }
+.qqm-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.qqm-frame { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; min-height: 120px; }
+.qqm-frame iframe { display: block; width: 100%; border: 0; }
+.qqm-empty { font-size: 12.5px; line-height: 1.7; color: var(--ink-3); background: #faf6ec; border: 1px dashed var(--line-2); border-radius: 11px; padding: 14px 16px; }
 .sound-tile { position: relative; border: 1px solid var(--line); background: #fffdf8; border-radius: 14px; padding: 12px 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; transition: .18s; color: var(--ink); }
 .sound-tile:hover { transform: translateY(-2px); border-color: #d9c7a4; }
 .sound-ic { font-size: 24px; }

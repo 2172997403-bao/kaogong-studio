@@ -56,7 +56,7 @@
 
   function defaults() {
     return {
-      settings: { name: '', rate: 1, voice: '', autoNext: true, chime: true, volume: 0.6, seatGoal: '', lastSound: '' },
+      settings: { name: '', rate: 1, voice: '', autoNext: true, chime: true, volume: 0.6, seatGoal: '', lastSound: '', qqMusicSrc: '', qqMusicHeight: 120 },
       sessions: [],        // {id, date, minutes, label, kind:'focus'|'class', ts}
       lessonProg: {},      // lessonId -> {status:'doing'|'done', slide, seconds, lastAt}
       notes: {},           // lessonId -> text
