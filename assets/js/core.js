@@ -57,8 +57,12 @@
   function defaults() {
     return {
       settings: { name: '', rate: 1, voice: '', autoNext: true, chime: true, volume: 0.6, seatGoal: '', lastSound: '',
+        qqMusicOn: true,
+        qqMusicIndex: (window.PG_GH && window.PG_GH.qqMusicPlaylist ? window.PG_GH.qqMusicPlaylist.defaultIndex : 0),
+        qqMusicCustom: false,
         qqMusicSrc: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.embed : ''),
-        qqMusicHeight: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.height : 66) },
+        qqMusicHeight: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.height : 66),
+        qqMusicSongUrl: (window.PG_GH && window.PG_GH.qqMusicPreset ? window.PG_GH.qqMusicPreset.songUrl : 'https://y.qq.com') },
       sessions: [],        // {id, date, minutes, label, kind:'focus'|'class', ts}
       lessonProg: {},      // lessonId -> {status:'doing'|'done', slide, seconds, lastAt}
       notes: {},           // lessonId -> text
