@@ -187,7 +187,11 @@
 
 .vol-box { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
 .vol-box input[type="range"] { width: 100px; accent-color: var(--green); }
+.sound-head-right { display: flex; align-items: center; gap: 10px; }
+.sound-group-label { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 14px 0 8px; }
+.sound-group-label:first-of-type { margin-top: 4px; }
 .sound-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
+.sound-grid.music { grid-template-columns: repeat(3, 1fr); }
 .sound-tile { position: relative; border: 1px solid var(--line); background: #fffdf8; border-radius: 14px; padding: 12px 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; transition: .18s; color: var(--ink); }
 .sound-tile:hover { transform: translateY(-2px); border-color: #d9c7a4; }
 .sound-ic { font-size: 24px; }

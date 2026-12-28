@@ -1,4 +1,4 @@
-/* 白噪音引擎：全部用 Web Audio 实时合成，不需要任何音频文件 */
+/* 白噪音 + 专注音乐引擎：全部用 Web Audio 实时合成，不需要任何音频文件 */
 (function () {
   var PG = window.PG = window.PG || {};
   var ctx = null, master = null, cur = null, curId = '', vol = 0.6;
@@ -8,8 +8,12 @@
     { id: 'waves', name: '潮汐海浪', icon: '🌊', desc: '慢节奏 · 适合背书' },
     { id: 'fire', name: '壁炉柴火', icon: '🔥', desc: '噼啪声 · 适合夜晚' },
     { id: 'cafe', name: '咖啡馆', icon: '☕', desc: '低声人语 · 自习氛围' },
-    { id: 'white', name: '安静白噪音', icon: '🎧', desc: '纯净底噪 · 隔绝杂音' }
+    { id: 'white', name: '安静白噪音', icon: '🎧', desc: '纯净底噪 · 隔绝杂音' },
+    { id: 'piano', name: '深夜钢琴', icon: '🎹', desc: '纯音乐 · 温柔慢速琶音', kind: 'music' },
+    { id: 'emo', name: 'Emo 夜雨', icon: '🌙', desc: '小调钢琴 + 细雨 · 情绪沉浸', kind: 'music' },
+    { id: 'lofi', name: 'Lo-fi 专注', icon: '📼', desc: '低保真和弦 · 轻节拍', kind: 'music' }
   ];
+  var MUSIC = { piano: true, emo: true, lofi: true };
 
   function ensure() {
     if (!ctx) {
@@ -54,7 +58,122 @@
     var s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.start(); return s;
   }
 
+  /* ---------- 纯音乐 / Emo 氛围：本地实时合成的钢琴、和弦与轻节拍 ---------- */
+  function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+  function buildMusic(id) {
+    var out = ctx.createGain(); out.gain.value = 0.0001; out.connect(master);
+    out.gain.setValueAtTime(0.0001, ctx.currentTime);
+    out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.9);
+    var nodes = [], timers = [];
+
+    // 简易空间混响（延迟 + 低通反馈）
+    var delay = ctx.createDelay(1), fb = ctx.createGain(), damp = ctx.createBiquadFilter();
+    delay.delayTime.value = 0.33; fb.gain.value = 0.22;
+    damp.type = 'lowpass'; damp.frequency.value = 1800;
+    delay.connect(damp); damp.connect(fb); fb.connect(delay); damp.connect(out);
+
+    function tone(freq, t, dur, amp, type, verb) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      o.type = type || 'triangle'; o.frequency.value = freq;
+      lp.type = 'lowpass'; lp.frequency.value = type === 'sine' ? 2400 : 1900;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp * 0.3), t + Math.min(0.6, dur * 0.38));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(lp); lp.connect(g); g.connect(out);
+      if (verb !== false) g.connect(delay);
+      o.start(t); o.stop(t + dur + 0.05);
+      o.onended = function () { try { o.disconnect(); lp.disconnect(); g.disconnect(); } catch (e) { } };
+    }
+    function pad(notes, t, dur, amp) {
+      notes.forEach(function (m) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = midi(m);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.9);
+        g.gain.linearRampToValueAtTime(amp * 0.7, t + dur - 0.9);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+        o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (e) { } };
+      });
+    }
+    function bed(kind, freq, gainVal) {
+      var s = loopSrc(makeNoise(kind, 4)), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = freq; g.gain.value = gainVal;
+      s.connect(lp); lp.connect(g); g.connect(out); nodes.push(s);
+    }
+
+    var step = 0, barMs, play;
+    if (id === 'piano') {
+      var CH = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 67]];
+      var TOP = [72, 74, 76, 79, 81];
+      barMs = 2600;
+      play = function () {
+        var t = ctx.currentTime + 0.05, ch = CH[step % CH.length];
+        ch.forEach(function (m, i) {
+          tone(midi(m), t + i * 0.24, 2.7, 0.085, 'triangle');
+          tone(midi(m + 12), t + i * 0.24, 1.4, 0.012, 'sine', false);
+        });
+        if (step % 2 === 1) tone(midi(TOP[Math.floor(Math.random() * TOP.length)]), t + 1.35, 1.8, 0.045, 'sine');
+        step++;
+      };
+    } else if (id === 'emo') {
+      var ECH = [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]];
+      barMs = 3400;
+      bed('pink', 2200, 0.11); // 夜雨底噪
+      play = function () {
+        var t = ctx.currentTime + 0.05, ch = ECH[step % ECH.length];
+        pad([ch[0] - 12, ch[1], ch[2]], t, 3.5, 0.028);
+        ch.forEach(function (m, i) { tone(midi(m), t + i * 0.42, 3.0, 0.062, 'triangle'); });
+        if (step % 2 === 0) tone(midi(ch[2] + 12), t + 2.2, 2.1, 0.035, 'sine');
+        step++;
+      };
+    } else { // lofi
+      var LCH = [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]];
+      barMs = 2200;
+      bed('pink', 3200, 0.025); // 黑胶底噪
+      play = function () {
+        var t = ctx.currentTime + 0.05, ch = LCH[step % LCH.length];
+        ch.forEach(function (m, i) { tone(midi(m), t + i * 0.045, 2.0, 0.055, 'sine'); });
+        // 柔和底鼓
+        [0, 1.1].forEach(function (d) {
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(110, t + d); o.frequency.exponentialRampToValueAtTime(46, t + d + 0.13);
+          g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.17, t + d + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.24);
+          o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + 0.26);
+          o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (e) { } };
+        });
+        // 轻擦片
+        [0.55, 1.65].forEach(function (d) {
+          var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = makeNoise('white', 0.12); hp.type = 'highpass'; hp.frequency.value = 6500;
+          g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.028, t + d + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.06);
+          s.connect(hp); hp.connect(g); g.connect(out); s.start(t + d);
+        });
+        step++;
+      };
+    }
+    play();
+    timers.push(setInterval(play, barMs));
+    return {
+      out: out, stop: function () {
+        timers.forEach(clearInterval);
+        nodes.forEach(function (n) { try { n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } });
+        try {
+          out.gain.cancelScheduledValues(ctx.currentTime);
+          out.gain.setValueAtTime(out.gain.value, ctx.currentTime);
+          out.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+          setTimeout(function () { try { out.disconnect(); delay.disconnect(); damp.disconnect(); fb.disconnect(); } catch (e) { } }, 380);
+        } catch (e) { }
+      }
+    };
+  }
+
   function build(id) {
+    if (MUSIC[id]) return buildMusic(id);
     var nodes = [], timers = [], out = ctx.createGain(); out.gain.value = 0.0001; out.connect(master);
     // 淡入
     out.gain.setValueAtTime(0.0001, ctx.currentTime);

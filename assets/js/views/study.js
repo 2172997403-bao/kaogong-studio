@@ -12,6 +12,23 @@
   }
   function fmtClock(sec) { sec = Math.max(0, sec); var m = Math.floor(sec / 60), s = sec % 60; return U.pad(m) + ':' + U.pad(s); }
 
+  function soundTile(d) {
+    var on = (PG.sound.current() || '') === d.id;
+    return '<button class="sound-tile' + (on ? ' active' : '') + '" data-sound="' + d.id + '"><span class="sound-ic">' + d.icon + '</span>' +
+      '<span class="sound-name">' + d.name + '</span><span class="sound-desc">' + d.desc + '</span>' +
+      (on ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : '') + '</button>';
+  }
+  function updateSoundTiles(el, now) {
+    U.$$('.sound-tile', el).forEach(function (x) {
+      var on = x.getAttribute('data-sound') === now;
+      x.classList.toggle('active', on);
+      var eq = x.querySelector('.eq');
+      if (on && !eq) { var s = document.createElement('span'); s.className = 'eq'; s.innerHTML = '<i></i><i></i><i></i><i></i>'; x.appendChild(s); }
+      if (!on && eq) eq.remove();
+    });
+    var off = U.$('#snd-off', el); if (off) off.hidden = !now;
+  }
+
   /* ---------------- 计时器 ---------------- */
   var T = PG.timer = {
     get: timerObj,
@@ -183,13 +200,15 @@
         '<div class="chart-block"><div class="chart-title"><span>打卡热力图</span><span class="muted">最近 16 周 · 颜色越深学得越久</span></div>' + heatmapHtml() + '</div>' +
         '</section>' +
 
-        /* 白噪音 */
+        /* 白噪音与专注音乐 */
         '<section class="card sound-card">' +
-        '<div class="card-head"><div><h2 class="card-title">白噪音 · 自习氛围</h2><p class="card-sub">全部在本地实时合成，不耗流量；戴耳机效果更好</p></div>' +
-        '<div class="vol-box">' + PG.icon('volume') + '<input type="range" id="snd-vol" min="0" max="100" value="' + Math.round((st.settings.volume == null ? 0.6 : st.settings.volume) * 100) + '"></div></div>' +
-        '<div class="sound-grid">' + PG.sound.defs.map(function (d) {
-          return '<button class="sound-tile' + (curSound === d.id ? ' active' : '') + '" data-sound="' + d.id + '"><span class="sound-ic">' + d.icon + '</span><span class="sound-name">' + d.name + '</span><span class="sound-desc">' + d.desc + '</span>' + (curSound === d.id ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : '') + '</button>';
-        }).join('') + '</div>' +
+        '<div class="card-head"><div><h2 class="card-title">背景音 · 白噪音与专注音乐</h2><p class="card-sub">纯音乐 / Emo 夜雨 / 白噪音全部本地实时合成，点一下开启、再点一下关闭；戴耳机效果更好</p></div>' +
+        '<div class="sound-head-right"><button class="btn ghost sm" id="snd-off"' + (curSound ? '' : ' hidden') + '>关闭声音</button>' +
+        '<div class="vol-box">' + PG.icon('volume') + '<input type="range" id="snd-vol" min="0" max="100" value="' + Math.round((st.settings.volume == null ? 0.6 : st.settings.volume) * 100) + '"></div></div></div>' +
+        '<div class="sound-group-label">🎹 纯音乐 / Emo 氛围</div>' +
+        '<div class="sound-grid music">' + PG.sound.defs.filter(function (d) { return d.kind === 'music'; }).map(soundTile).join('') + '</div>' +
+        '<div class="sound-group-label">🌧️ 白噪音 / 自习氛围</div>' +
+        '<div class="sound-grid">' + PG.sound.defs.filter(function (d) { return !d.kind; }).map(soundTile).join('') + '</div>' +
         (PG.sound.supported ? '' : '<p class="muted">当前浏览器不支持网页音频，建议用 Chrome / Edge 打开。</p>') +
         '</section>' +
 
@@ -245,21 +264,17 @@
       });
       U.$('#t-chime', el).addEventListener('change', function (e) { st.settings.chime = e.target.checked; PG.store.save(); });
 
-      // 白噪音
+      // 背景音（纯音乐 / Emo / 白噪音）
       U.on(el, 'click', '.sound-tile', function (e, b) {
         var id = b.getAttribute('data-sound');
         if (!PG.sound.supported) { PG.toast('当前浏览器不支持网页音频'); return; }
         var now = PG.sound.toggle(id);
         st.settings.volume = (st.settings.volume == null ? 0.6 : st.settings.volume);
         PG.store.save();
-        U.$$('.sound-tile', el).forEach(function (x) {
-          var on = x.getAttribute('data-sound') === now;
-          x.classList.toggle('active', on);
-          var eq = x.querySelector('.eq');
-          if (on && !eq) { var s = document.createElement('span'); s.className = 'eq'; s.innerHTML = '<i></i><i></i><i></i><i></i>'; x.appendChild(s); }
-          if (!on && eq) eq.remove();
-        });
+        updateSoundTiles(el, now);
       });
+      var offBtn = U.$('#snd-off', el);
+      if (offBtn) offBtn.addEventListener('click', function () { PG.sound.stop(); updateSoundTiles(el, ''); PG.toast('背景音已关闭'); });
       var vol = U.$('#snd-vol', el);
       if (vol) vol.addEventListener('input', function (e) { var v = +e.target.value / 100; st.settings.volume = v; PG.sound.setVolume(v); PG.store.save(); });
 
