@@ -28,20 +28,31 @@
     });
     var off = U.$('#snd-off', el); if (off) off.hidden = !now;
   }
-  /* B 站 emo 合集（官方外链播放器，第三方站点可正常出声） */
-  function biliMix() { return (window.PG_GH && window.PG_GH.biliMix) || null; }
+  /* B 站合集（官方外链播放器，第三方站点可正常出声） */
+  function biliMixes() {
+    var gh = window.PG_GH || {};
+    if (gh.biliMixes && gh.biliMixes.length) return gh.biliMixes;
+    return gh.biliMix ? [gh.biliMix] : [];
+  }
+  function biliIdx(st) { var l = biliMixes(); return U.clamp(+st.settings.biliIndex || 0, 0, Math.max(0, l.length - 1)); }
+  function biliMix() { return biliMixes()[biliIdx(PG.store.state)] || biliMixes()[0] || null; }
   function biliCardHtml(st) {
-    var b = biliMix(); if (!b) return '';
+    var list = biliMixes(); if (!list.length) return '';
+    var b = list[biliIdx(st)];
     var on = !!st.settings.biliOn;
     return '<section class="card bilimix-card" id="bilimix-card">' +
-      '<div class="card-head"><div><h2 class="card-title">B 站 · Emo 合集「音乐一响，遗憾登场」</h2>' +
-      '<p class="card-sub">你分享的 B 站 emo 合集：UP 主 ' + esc(b.owner) + ' · 共 ' + b.parts + ' 段；B 站官方播放器，点播放就能出声，和本地专注音不会同时响</p></div>' +
+      '<div class="card-head"><div><h2 class="card-title">B 站 · 音乐合集（' + list.length + ' 个）</h2>' +
+      '<p class="card-sub">你分享的 B 站合集都在这里，官方播放器点播放就能出声，和本地专注音不会同时响</p></div>' +
       '<div class="bx-actions">' +
       '<button class="btn ' + (on ? 'ghost' : 'primary') + ' sm" id="bili-toggle">' + (on ? '⏸ 关闭 B 站播放器' : '▶ 开启 B 站播放器') + '</button>' +
-      '<a class="btn soft sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">去 B 站看完整合集 ↗</a></div></div>' +
+      '<a class="btn soft sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">去 B 站看这个合集 ↗</a></div></div>' +
+      (list.length > 1 ? '<div class="bili-tabs" role="tablist">' + list.map(function (x, k) {
+        return '<button class="bili-tab' + (k === biliIdx(st) ? ' active' : '') + '" data-bili-tab="' + k + '" title="' + esc(x.title) + '">' +
+          '<b>' + (k === 0 ? 'emo 合集' : '经典歌合集') + '</b><small>' + esc(x.duration) + '</small></button>';
+      }).join('') + '</div>' : '') +
       (on
         ? '<div class="bili-frame"><iframe src="' + esc(b.embed) + '" frameborder="0" scrolling="no" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>'
-        : '<div class="bili-off"><img class="bili-cover" src="' + esc(b.cover) + '" alt="" referrerpolicy="no-referrer" loading="lazy"><div class="bili-off-txt"><b>' + esc(b.title) + '</b><p>' + esc(b.note) + '</p></div></div>') +
+        : '<div class="bili-off"><img class="bili-cover" src="' + esc(b.cover) + '" alt="" referrerpolicy="no-referrer" loading="lazy"><div class="bili-off-txt"><b>' + esc(b.title) + '</b><p>UP 主 ' + esc(b.owner) + ' · 时长 ' + esc(b.duration) + '。' + esc(b.note) + '</p></div></div>') +
       '</section>';
   }
 
@@ -309,7 +320,16 @@
       var vol = U.$('#snd-vol', el);
       if (vol) vol.addEventListener('input', function (e) { var v = +e.target.value / 100; st.settings.volume = v; PG.sound.setVolume(v); PG.store.save(); });
 
-      // B 站 emo 合集开关
+      // B 站合集：切换 + 开关
+      var btabs = U.$('.bili-tabs', el);
+      if (btabs) btabs.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-bili-tab]'); if (!b) return;
+        var s = PG.store.state;
+        s.settings.biliIndex = +b.getAttribute('data-bili-tab');
+        if (!s.settings.biliOn) s.settings.biliOn = true;   // 点合集即开启
+        PG.store.save(); PG.views.study.rerender(el);
+        PG.toast('已切到「' + biliMix().title.slice(0, 18) + '…」，点播放键即可', 'ok');
+      });
       var btoggle = U.$('#bili-toggle', el);
       if (btoggle) btoggle.addEventListener('click', function () {
         var s = PG.store.state, next = !s.settings.biliOn;

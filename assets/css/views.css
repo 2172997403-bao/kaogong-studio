@@ -192,6 +192,13 @@
 .sound-group-label:first-of-type { margin-top: 4px; }
 .sound-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
 .sound-grid.music { grid-template-columns: repeat(3, 1fr); }
+.bili-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 11px; }
+.bili-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 13px; border-radius: 20px; border: 1px solid var(--line-2); background: #fffdf8; color: var(--ink-2); cursor: pointer; font-size: 13px; transition: .16s; max-width: 100%; }
+.bili-tab small { font-family: var(--num); font-size: 10.5px; color: var(--ink-3); }
+.bili-tab b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bili-tab:hover { border-color: #d99a4e; }
+.bili-tab.active { background: #c96f2f; border-color: #c96f2f; color: #fff; box-shadow: 0 3px 10px rgba(201, 111, 47, .24); }
+.bili-tab.active small { color: rgba(255, 255, 255, .85); }
 .bilimix-card .card-head { flex-wrap: wrap; }
 .bili-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #111; }
 .bili-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
